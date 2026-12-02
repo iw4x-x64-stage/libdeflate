@@ -340,8 +340,8 @@ namespace deflate
             if (r.symbol == 16)
             {
               if (index_ == 0)
-                throw invalid_data ("code length repeat with no previous "
-                                    "length");
+                throw invalid_data (
+                  "code length repeat with no previous length");
 
               l = lengths_[index_ - 1];
             }
