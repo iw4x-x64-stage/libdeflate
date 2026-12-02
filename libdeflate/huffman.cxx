@@ -127,11 +127,11 @@ namespace deflate
 
     sort (leaves,
           [] (const leaf& x, const leaf& y)
-          {
-            return x.weight != y.weight
-              ? x.weight < y.weight
-              : x.symbol < y.symbol;
-          });
+    {
+      return x.weight != y.weight
+        ? x.weight < y.weight
+        : x.symbol < y.symbol;
+    });
 
     // Compute the lengths with the package-merge algorithm, which finds the
     // optimal code of the limited length.
