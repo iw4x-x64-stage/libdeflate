@@ -12,7 +12,7 @@
 #include <iterator>  // istreambuf_iterator
 #include <optional>
 #include <algorithm> // ranges::all_of(), min()
-#include <stdexcept> // invalid_argument
+#include <stdexcept> // invalid_argument, out_of_range
 #include <string_view>
 
 #include <libdeflate/types.hxx>
@@ -81,11 +81,11 @@ namespace
 
       return r;
     }
-    catch (const invalid_argument&)
+    catch (const std::invalid_argument&)
     {
       throw invalid_assembly {f};
     }
-    catch (const out_of_range&)
+    catch (const std::out_of_range&)
     {
       throw invalid_assembly {f};
     }
