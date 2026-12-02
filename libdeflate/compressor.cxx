@@ -6,6 +6,7 @@
 #include <bit>       // bit_width()
 #include <vector>
 #include <limits>    // numeric_limits
+#include <ranges>    // views::concat
 #include <iterator>  // size()
 #include <cstring>   // memcpy(), memmove()
 #include <algorithm> // min(), max(), ranges::*
@@ -244,9 +245,10 @@ namespace deflate
       // with 17 and 18 and repeats of other lengths with 16. Note that runs
       // may cross from one code to the other.
       //
-      vector<uint8_t> ls (from_range,
-                          span (h.literal_lengths).first (h.literal_count));
-      ls.append_range (span (h.distance_lengths).first (h.distance_count));
+      vector<uint8_t> ls (
+        from_range,
+        views::concat (span (h.literal_lengths).first (h.literal_count),
+                       span (h.distance_lengths).first (h.distance_count)));
 
       auto add = [&h] (uint8_t s, size_t x)
       {
