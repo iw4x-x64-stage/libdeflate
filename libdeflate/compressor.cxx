@@ -17,6 +17,12 @@ using namespace std;
 
 namespace deflate
 {
+  using std::ranges::upper_bound;
+  using std::ranges::fill;
+  using std::ranges::copy;
+  using std::ranges::count_if;
+  using std::ranges::for_each;
+
   namespace
   {
     // How hard each level looks for matches.
@@ -102,16 +108,16 @@ namespace deflate
     length_index (size_t l) noexcept
     {
       LIBDEFLATE_PRE (l >= min_match && l <= max_match);
-      return static_cast<size_t> (ranges::upper_bound (length_base, l) -
-                                  ranges::begin (length_base)) - 1;
+      return static_cast<size_t> (upper_bound (length_base, l) -
+                                  begin (length_base)) - 1;
     }
 
     size_t
     distance_index (size_t d) noexcept
     {
       LIBDEFLATE_PRE (d != 0 && d <= window_size);
-      return static_cast<size_t> (ranges::upper_bound (distance_base, d) -
-                                  ranges::begin (distance_base)) - 1;
+      return static_cast<size_t> (upper_bound (distance_base, d) -
+                                  begin (distance_base)) - 1;
     }
 
     // Return the encoders of the fixed codes (3.2.6).
@@ -133,7 +139,7 @@ namespace deflate
     make_fixed_distance_code ()
     {
       uint8_t l[max_distance_codes];
-      ranges::fill (l, fixed_distance_length);
+      fill (l, fixed_distance_length);
 
       huffman_encoder r;
       r.build (l);
@@ -212,9 +218,9 @@ namespace deflate
       //
       {
         uint32_t f[literal_symbols];
-        ranges::copy (lf, f);
+        copy (lf, f);
 
-        if (ranges::count_if (f, [] (uint32_t x) {return x != 0;}) == 1)
+        if (count_if (f, [] (uint32_t x) {return x != 0;}) == 1)
           f[0] = 1;
 
         huffman_lengths (f, huffman_max_length, h.literal_lengths);
@@ -238,11 +244,9 @@ namespace deflate
       // with 17 and 18 and repeats of other lengths with 16. Note that runs
       // may cross from one code to the other.
       //
-      vector<uint8_t> ls (h.literal_lengths,
-                          h.literal_lengths + h.literal_count);
-      ls.insert (ls.end (),
-                 h.distance_lengths,
-                 h.distance_lengths + h.distance_count);
+      vector<uint8_t> ls (from_range,
+                          span (h.literal_lengths).first (h.literal_count));
+      ls.append_range (span (h.distance_lengths).first (h.distance_count));
 
       auto add = [&h] (uint8_t s, size_t x)
       {
@@ -292,7 +296,7 @@ namespace deflate
         for (const dynamic_header::run& r: h.runs)
           ++f[r.symbol];
 
-        if (ranges::count_if (f, [] (uint32_t x) {return x != 0;}) == 1)
+        if (count_if (f, [] (uint32_t x) {return x != 0;}) == 1)
           ++f[f[0] == 0 ? 0 : 1];
 
         huffman_lengths (f, max_code_length_length, h.code_length_lengths);
@@ -350,8 +354,8 @@ namespace deflate
     pending_pos_     = 0;
     pending_.clear ();
 
-    ranges::fill (span (head_.get (), hash_size), -1);
-    ranges::fill (span (chain_.get (), window_size), -1);
+    fill (span (head_.get (), hash_size), -1);
+    fill (span (chain_.get (), window_size), -1);
 
     LIBDEFLATE_ASSERT (invariant ());
   }
@@ -645,8 +649,8 @@ namespace deflate
     const int32_t ws (static_cast<int32_t> (window_size));
     const auto rebase = [ws] (int32_t& p) {p = p >= ws ? p - ws : -1;};
 
-    ranges::for_each (span (head_.get (), hash_size), rebase);
-    ranges::for_each (span (chain_.get (), window_size), rebase);
+    for_each (span (head_.get (), hash_size), rebase);
+    for_each (span (chain_.get (), window_size), rebase);
   }
 
   void compressor::

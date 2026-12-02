@@ -4,7 +4,7 @@
 #include <libdeflate/huffman.hxx>
 
 #include <vector>
-#include <algorithm> // ranges::fill(), ranges::count_if(), ranges::sort()
+#include <algorithm> // ranges::*
 
 #include <libdeflate/contract.hxx>
 
@@ -12,6 +12,11 @@ using namespace std;
 
 namespace deflate
 {
+  using std::ranges::count_if;
+  using std::ranges::count;
+  using std::ranges::fill;
+  using std::ranges::sort;
+
   namespace
   {
     // Return the first n bits of the code in the reverse order.
@@ -76,8 +81,8 @@ namespace deflate
   bool
   huffman_single (span<const uint8_t> lengths) noexcept
   {
-    return ranges::count_if (lengths, [] (uint8_t l) {return l != 0;}) == 1 &&
-           ranges::count (lengths, 1) == 1;
+    return count_if (lengths, [] (uint8_t l) {return l != 0;}) == 1 &&
+           count (lengths, 1) == 1;
   }
 
   void
@@ -89,7 +94,7 @@ namespace deflate
     LIBDEFLATE_PRE (frequencies.size () <= huffman_max_symbols);
     LIBDEFLATE_PRE (limit != 0 && limit <= huffman_max_length);
 
-    ranges::fill (lengths, 0);
+    fill (lengths, 0);
 
     // Collect the symbols that occur, ordered by frequency and then by
     // symbol, so that the result depends on nothing else.
@@ -120,13 +125,13 @@ namespace deflate
       return;
     }
 
-    ranges::sort (leaves,
-                  [] (const leaf& x, const leaf& y)
-                  {
-                    return x.weight != y.weight
-                      ? x.weight < y.weight
-                      : x.symbol < y.symbol;
-                  });
+    sort (leaves,
+          [] (const leaf& x, const leaf& y)
+          {
+            return x.weight != y.weight
+              ? x.weight < y.weight
+              : x.symbol < y.symbol;
+          });
 
     // Compute the lengths with the package-merge algorithm, which finds the
     // optimal code of the limited length.
@@ -213,8 +218,8 @@ namespace deflate
                     huffman_measure (lengths) == huffman_shape::empty    ||
                     huffman_single (lengths));
 
-    ranges::fill (code_, 0);
-    ranges::fill (length_, 0);
+    fill (code_, 0);
+    fill (length_, 0);
 
     // Assign the codes the way the format describes it (3.2.2): count the
     // codes of each length, find the first code of each length, and give
@@ -261,7 +266,7 @@ namespace deflate
 
     // Count the codes of each length.
     //
-    ranges::fill (count_, 0);
+    fill (count_, 0);
 
     for (uint8_t l: lengths)
       ++count_[l];
@@ -299,7 +304,7 @@ namespace deflate
     // and, in a single code of length one, the unused codeword. Both leave
     // decode() to walk the code.
     //
-    ranges::fill (table_, entry {unused, 0});
+    fill (table_, entry {unused, 0});
 
     unsigned code (0);
     size_t i (0);
